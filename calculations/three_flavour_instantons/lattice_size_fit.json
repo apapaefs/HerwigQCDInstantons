@@ -1,0 +1,11 @@
+{
+  "source": "https://arxiv.org/abs/2604.20780v2",
+  "figure": 1,
+  "m_omega_GeV": 1.67245,
+  "gaussian_coefficient": 0.21,
+  "power_coefficient": 0.148,
+  "power_exponent": 18.4,
+  "first_bin_centre_momega_rho": 3.73,
+  "bin_width_over_a": 0.52,
+  "a_momega": 1.53
+}

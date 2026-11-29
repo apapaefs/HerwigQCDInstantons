@@ -1,0 +1,5 @@
+# Put partons on their constituent mass shells in the shower.
+read Inputs/LowMass/snippets/recoil.in
+set /Herwig/Shower/ShowerHandler:UseConstituentMasses Yes
+set /Herwig/Hadronization/ClusterHadHandler:Reshuffle No
+saverun LHC-Instanton-recoil-shower /Herwig/Generators/EventGenerator

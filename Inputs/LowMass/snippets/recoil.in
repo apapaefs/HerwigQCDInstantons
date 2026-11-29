@@ -1,0 +1,11 @@
+# Original KKS inclusive rate and a fixed u,d,s,c final state for the recoil study.
+read Inputs/LowMass/snippets/common.in
+set /Herwig/MatrixElements/MEInstanton:QuarkPairs Fixed
+set /Herwig/MatrixElements/MEInstanton:NQuarkPair 4
+set /Herwig/Cuts/InstantonCuts:MHatMin 10.7*GeV
+set /Herwig/Cuts/InstantonCuts:MHatMax 12.0*GeV
+set /Herwig/Shower/ShowerHandler:MPIHandler NULL
+set /Herwig/Hadronization/ClusterFissioner:KinematicThreshold Dynamic
+set /Herwig/Generators/EventGenerator:NumberOfEvents 200
+set /Herwig/Generators/EventGenerator:RandomNumberGenerator:Seed 26112611
+set /Herwig/Samplers/FlatBinSampler:InitialPoints 500

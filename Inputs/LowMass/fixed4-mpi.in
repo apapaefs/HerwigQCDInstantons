@@ -1,0 +1,4 @@
+# Add charm to the hard process in the same mass window.
+read Inputs/LowMass/snippets/flavour.in
+set /Herwig/MatrixElements/MEInstanton:NQuarkPair 4
+saverun LHC-Instanton-fixed4-mpi /Herwig/Generators/EventGenerator

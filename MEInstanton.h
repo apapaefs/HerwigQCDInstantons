@@ -9,6 +9,8 @@
 
 namespace Herwig {
 
+namespace InstantonFixedFlavour { struct Point; }
+
 using namespace ThePEG;
 
 /**
@@ -44,8 +46,20 @@ public:
   /** Return the dimensionless weight expected by BlobMEBase. */
   double me2() const override;
 
-  /** Register every retained gluon and quark-flavour channel. */
+  /** Register the configured gluon and quark-flavour channels. */
   multimap<tcPDPair, tcPDVector> processes() const override;
+
+  using BlobME::makeXComb;
+
+  /** Exclude flavour channels outside this subprocess handler's mass window. */
+  StdXCombPtr makeXComb(Energy maxEnergy, const cPDPair & incoming,
+                        tEHPtr handler, tSubHdlPtr subprocess,
+                        tPExtrPtr extractor, tCascHdlPtr ckkw,
+                        const PBPair & bins, tCutsPtr cuts,
+                        const DiagramVector & diagrams, bool mirror,
+                        const PartonPairVec & allBins,
+                        tStdXCombPtr head = tStdXCombPtr(),
+                        tMEPtr me = tMEPtr()) override;
 
   /** Construct the selected large-Nc shower colour flow. */
   list<BlobMEBase::ColourConnection> colourConnections() const override;
@@ -100,8 +114,11 @@ private:
   /** Return the process-dependent maximum unshifted multiplicity. */
   size_t currentGluonMultiplicityMaximum() const;
 
-  /** Evaluate the selected KKS scale for the current partonic energy. */
-  Energy2 selectedKKSScale() const;
+  /** Inclusive range of zero-mode pair counts registered for this run. */
+  pair<size_t, size_t> quarkPairRange() const;
+
+  /** Rate, gluon mean and instanton scale at the requested mass in GeV. */
+  InstantonFixedFlavour::Point kksPoint(double massGeV) const;
 
   /** Build interpolators for the KKS table and derived fermion overlap. */
   void setupInterpolators();
@@ -140,7 +157,7 @@ private:
   /** Common KKS hard-scale option. */
   unsigned int theScaleOption;
 
-  /** Fixed, legacy variable, or KKS-variable flavour selection. */
+  /** Flavour model selected by QuarkPairs. */
   unsigned int theQuarkPairOption;
 
   /** Bottom mass entering the KKS active-flavour condition. */

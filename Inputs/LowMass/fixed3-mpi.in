@@ -1,0 +1,4 @@
+# Three light flavours at 10.0–10.7 GeV, with MPI.
+read Inputs/LowMass/snippets/flavour.in
+set /Herwig/MatrixElements/MEInstanton:NQuarkPair 3
+saverun LHC-Instanton-fixed3-mpi /Herwig/Generators/EventGenerator

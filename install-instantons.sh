@@ -410,6 +410,9 @@ copy_managed_file \
   "$SCRIPT_DIR/MEInstanton.h" "$PLUGIN_BUILD/MEInstanton.h" \
   "contrib/HerwigQCDInstantons/MEInstanton.h"
 copy_managed_file \
+  "$SCRIPT_DIR/InstantonFixedFlavour.h" "$PLUGIN_BUILD/InstantonFixedFlavour.h" \
+  "contrib/HerwigQCDInstantons/InstantonFixedFlavour.h"
+copy_managed_file \
   "$SCRIPT_DIR/Makefile.in" "$PLUGIN_BUILD/Makefile.in" \
   "contrib/HerwigQCDInstantons/Makefile.in"
 

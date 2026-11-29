@@ -31,6 +31,8 @@ default : Instantons.so
 %.o : %.cc %.h
 	$(CXX) -fPIC $(CPPFLAGS) $(INCLUDE) $(CXXFLAGS) -c -shared $< -o $@
 
+MEInstanton.o : InstantonFixedFlavour.h
+
 Instantons.so : MEInstanton.o
 	$(CXX) -fPIC $(CPPFLAGS) $(INCLUDE) $(CXXFLAGS) $(SHARED_FLAG) $(LDFLAGS) \
 	$^ $(FCLIBS) $(PLUGIN_LIBS) -o $@

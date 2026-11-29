@@ -30,6 +30,8 @@ flow are explicit phenomenological models.
 - [`install-instantons.sh`](install-instantons.sh): validated MAMBO/core and
   contrib-plugin installation for Herwig 7.3.0.
 - [`LHC-Instanton*.in`](LHC-Instanton.in): ready-to-read Herwig cards.
+- The [low-mass run cards](#low-mass-flavour-mpi-and-recoil-studies) cover fixed and
+  automatic flavour choices, an MPI on/off comparison, and three recoil prescriptions.
 - [`Rivet/`](Rivet/README.md): analysis source, metadata, plot configuration,
   and build instructions for `QCD_INSTANTON_KKS`.
 - [`Campaigns/HerwigSherpa/`](Campaigns/HerwigSherpa/README.md): reproducible
@@ -40,7 +42,8 @@ flow are explicit phenomenological models.
 - Herwig 7.3.0 with ThePEG and LHAPDF support.
 - GSL, including `gsl-config`. `VariableKKS` uses GSL's hypergeometric
   implementation while constructing its interpolation table.
-- The `NNPDF31_nnlo_as_0118` LHAPDF set for the supplied cards.
+- The top-level reference cards use the `NNPDF31_nnlo_as_0118` LHAPDF set.
+  The low-mass Herwig cards use the central members of `CT18NNLO` and `CT14lo`.
 - Rivet (optional) for the analysis plugin and Rivet-enabled cards.
 
 ## Installation
@@ -168,8 +171,8 @@ The `-N` value overrides the event count stored in the card.
 | `LHC-Instanton-Rivet-Table3-Low.in` | Yes | `30 GeV` | KKS low-mass region |
 | `LHC-Instanton-Rivet-Table3-High.in` | Yes | `500 GeV` | KKS high-mass region |
 
-Every card sets `MHatMax = 2895.5 GeV`, the upper edge of the KKS table. Their
-shared reference configuration is:
+These four cards set `MHatMax = 2895.5 GeV`, the upper edge of the KKS table.
+They share the following settings.
 
 | Component | Supplied setting |
 | --- | --- |
@@ -186,6 +189,77 @@ shared reference configuration is:
 | Multiple parton interactions | Off |
 
 These are card choices, not the C++ interface defaults documented below.
+
+### Low-mass flavour, MPI and recoil studies
+
+The cards in [Inputs/LowMass](Inputs/LowMass/) generate gluon-fusion instantons
+in 13 TeV proton–proton collisions with MAMBO, the angular-ordered shower
+and cluster hadronization. Build `Instantons.so` from this checkout for the
+new flavour modes. The hard process
+uses CT18NNLO with the factorization scale set to the inverse instanton radius
+(`InvRho`). The shower and MPI use CT14lo. The MPI-on cards use Herwig's
+default `IdenticalToUE = -1`, so a secondary scatter can have transverse
+momentum above the inverse instanton radius.
+
+| Run card | Instanton mass [GeV] | MPI | Purpose |
+| --- | ---: | :---: | --- |
+| [fixed3-mpi.in](Inputs/LowMass/fixed3-mpi.in) | 10.0–10.7 | On | Fixed three-flavour KKS rate with a quark–antiquark pair for each of `u`, `d` and `s` |
+| [fixed4-mpi.in](Inputs/LowMass/fixed4-mpi.in) | 10.0–10.7 | On | Fixed four-flavour KKS rate, adding a charm pair in the same window |
+| [fixed3-no-mpi.in](Inputs/LowMass/fixed3-no-mpi.in) | 10.0–10.7 | Off | Matched MPI-off control for the three-flavour sample |
+| [fixed5-mpi.in](Inputs/LowMass/fixed5-mpi.in) | 110–130 | On | Fixed five-flavour KKS rate with charm and bottom pairs |
+| [auto-charm.in](Inputs/LowMass/auto-charm.in) | 12–22 | On | Automatic switch from three to four flavours at 15.1972 GeV |
+| [auto-bottom.in](Inputs/LowMass/auto-bottom.in) | 58–85 | On | Automatic switch from four to five flavours at 69.6967 GeV |
+| [recoil-shower.in](Inputs/LowMass/recoil-shower.in) | 10.7–12 | Off | Put partons on their constituent mass shells in the shower |
+| [recoil-colour-connected.in](Inputs/LowMass/recoil-colour-connected.in) | 10.7–12 | Off | Set constituent masses at hadronization, sharing recoil within each colour singlet |
+| [recoil-global.in](Inputs/LowMass/recoil-global.in) | 10.7–12 | Off | Set constituent masses at hadronization, sharing recoil across all partons, including beam remnants |
+
+The first six cards use the recalculated fixed-flavour tables. In the two
+automatic runs, `VariableKKS345` chooses the rate, gluon mean, scale and
+outgoing flavours at each partonic mass. The recoil comparison uses the
+published inclusive KKS table with `QuarkPairs Fixed` and four quark pairs.
+All three recoil cards use the ordinary Herwig 7.3 cluster fissioner.
+
+With Herwig active, run the following from the repository root. Each card
+writes its own `LHC-Instanton-<card name>.run` file. The flavour cards
+request 100 events and the recoil cards request 200.
+
+```bash
+Herwig read -I . Inputs/LowMass/fixed3-mpi.in
+Herwig run -s 26112613 LHC-Instanton-fixed3-mpi.run
+```
+
+To reproduce the comparisons, pass the run seed explicitly. With
+`-s 26112613`, the three- and four-flavour MPI-on cards generated 100 events
+in 104 and 144 attempts, respectively. With `-s 26112611`, the shower,
+colour-connected and global recoil cards generated 200 events in 252, 1238
+and 200 attempts. The `MEInstanton` line in each `.out` file reports both
+counts. These short runs measure generation efficiency.
+
+**Lattice size weighting and the inclusive 13 TeV rate.** The Herwig tables
+for `FixedKKS` and `VariableKKS345` start at 10 GeV. Lattice damping enters
+in a separate calculation that integrates over both instanton sizes and folds
+the resulting partonic rates with proton gluon PDFs. It covers 1–20 GeV
+before showering or event selection. The fit uses $H(x)=e^{-(a x)^2}/[1+(b x)^p]$
+with $x=m_\Omega\rho$. The coefficients $a,b,p$ and the first lattice bin's
+centre and width come from [lattice_size_fit.json](calculations/three_flavour_instantons/lattice_size_fit.json).
+The mass scan writes the partonic input for the convolution to
+`lattice_damping/rates.csv`.
+After changing the fit, rerun both commands below. They require NumPy, SciPy,
+Matplotlib and the LHAPDF Python bindings with `NNPDF31_nnlo_as_0118` (all
+members) and `NNPDF40_nnlo_as_01180_qed` (central member).
+
+```bash
+cd calculations/three_flavour_instantons
+python3 -B scan_size_integral.py scan
+python3 -B convolve_pp.py
+```
+
+The convolution writes the inclusive cross sections to `lattice_damping/pp_rates.csv`.
+For 10–20 GeV the reference integral gives 245 mb with the size weight set to
+one, 245 mb with damping starting at the first lattice bin, and 200 mb with
+the fit extended to smaller sizes. These are inclusive scattering rates.
+[Size integration](calculations/three_flavour_instantons/size_integral.py) ·
+[PDF convolution](calculations/three_flavour_instantons/convolve_pp.py)
 
 ## Initial-State Processes
 
@@ -317,7 +391,7 @@ Interface default: `PureMultiplicity`.
 | Value | Meaning |
 | --- | --- |
 | `PureMultiplicity` | Flat base matrix element times the selected toy multiplicity factor |
-| `KKS` | Interpolated inclusive KKS partonic rate, mean gluon multiplicity, hard scale, and optional KKS flavour partition |
+| `KKS` | Use the published inclusive table or the selected fixed-flavour KKS calculation for the partonic rate, gluon mean and hard scale |
 
 The supplied cards select:
 
@@ -352,16 +426,23 @@ These settings do not affect `KKS`.
 | --- | --- |
 | `Fixed` | Use `NQuarkPair`; this is the interface default |
 | `Variable` | Legacy 50/50 selection between four and five pairs |
-| `VariableKKS` | Scale- and mass-dependent four/five-pair probabilities |
+| `VariableKKS` | Scale- and mass-dependent four/five-pair probabilities used by the four top-level reference cards |
+| `FixedKKS` | Fixed-flavour KKS rate, inverse radius and mean gluon count for `NQuarkPair` equal to 3, 4 or 5 |
+| `VariableKKS345` | Choose the three-, four- or five-flavour calculation at the charm and bottom openings |
 
 `NQuarkPair` is the number of active zero-mode flavour pairs before any legs
-are crossed into the initial state. It defaults to `4`, is restricted to
-`1..5`, and applies only to `Fixed`. `VariableKKS` is accepted only with
-`MEModeling KKS`.
+are crossed into the initial state. The interface defaults are `QuarkPairs Fixed`
+and `NQuarkPair 4`. The `Fixed` option accepts one to five pairs. The top-level
+reference cards select `VariableKKS`. To opt
+in to a fixed-flavour calculation, set `MEModeling KKS`, `QuarkPairs FixedKKS`
+and `NQuarkPair` to 3, 4 or 5. For automatic selection set `MEModeling KKS`
+and `QuarkPairs VariableKKS345`. Both modes cover 10–2895.5 GeV.
+The automatic mode switches when the lighter branch's inverse radius reaches
+1.27 GeV for charm or 4.18 GeV for bottom. The published four/five-flavour
+partition in `VariableKKS` uses `KKSBottomMass` (default 4.18 GeV).
 
-`KKSBottomMass` defaults to `4.18 GeV` and must be non-negative. It enters
-only the KKS flavour-selection condition; it does not set the kinematic bottom
-mass.
+After installing the plugin, `python3 tests/test_instanton_flavour_run.py`
+checks the hard quark content of saved runs for the default and both new modes.
 
 ### `VariableKKS`
 
@@ -420,7 +501,7 @@ model.
 
 ## KKS Table and Scales
 
-The linearly interpolated KKS tables cover
+The original, linearly interpolated KKS tables cover
 
 ```text
 10.7 GeV <= sqrt(shat) <= 2895.5 GeV
@@ -446,7 +527,7 @@ scale. Its interface default is `InvRho`.
 PDFs at the selected scale and records it on the hard-process particles used to
 initialize the shower. There is no second manual PDF ratio.
 
-The supplied cards select `sHatOverN`, matching Sherpa's `Democratic`
+The top-level reference cards select `sHatOverN`, matching Sherpa's `Democratic`
 `shat/N` setup:
 
 ```text
