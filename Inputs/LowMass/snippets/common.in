@@ -1,0 +1,79 @@
+# Shared setup for 13 TeV pp -> instanton events with the angular-ordered shower.
+read snippets/PPCollider.in
+
+cd /Herwig/Generators
+set EventGenerator:EventHandler:LuminosityFunction:Energy 13000.0*GeV
+set EventGenerator:PrintEvent 2
+set EventGenerator:DebugLevel 1
+set EventGenerator:MaxErrors 100000
+set EventGenerator:EventHandler:MaxLoop 10000000
+set EventGenerator:EventHandler:Sampler /Herwig/Samplers/Sampler
+
+cd /Herwig/Samplers
+set FlatBinSampler:NIterations 1
+set Sampler:BinSampler FlatBinSampler
+set Sampler:AlmostUnweighted Yes
+set Sampler:BinSampler:Kappa 0.01
+
+cd /Herwig/Cuts
+set JetKtCut:MinKT 0.0*GeV
+create ThePEG::Cuts InstantonCuts
+set /Herwig/EventHandlers/EventHandler:Cuts InstantonCuts
+
+cd /Herwig/Partons
+create ThePEG::LHAPDF InstantonPDF ThePEGLHAPDF.so
+set InstantonPDF:PDFName CT18NNLO
+set InstantonPDF:Member 0
+set InstantonPDF:RangeException Freeze
+set InstantonPDF:RemnantHandler HadronRemnants
+set /Herwig/Particles/p+:PDF InstantonPDF
+set /Herwig/Particles/pbar-:PDF InstantonPDF
+set PPExtractor:FirstPDF InstantonPDF
+set PPExtractor:SecondPDF InstantonPDF
+set ShowerLOPDF:PDFName CT14lo
+set MPIPDF:PDFName CT14lo
+set /Herwig/Shower/ShowerHandler:PDFA ShowerLOPDF
+set /Herwig/Shower/ShowerHandler:PDFB ShowerLOPDF
+
+# Use the nominal quark masses in the hard final state.
+cd /Herwig/Particles
+set u:NominalMass 0.0023*GeV
+set ubar:NominalMass 0.0023*GeV
+set d:NominalMass 0.005*GeV
+set dbar:NominalMass 0.005*GeV
+set s:NominalMass 0.093*GeV
+set sbar:NominalMass 0.093*GeV
+set c:NominalMass 1.27*GeV
+set cbar:NominalMass 1.27*GeV
+set b:NominalMass 4.18*GeV
+set bbar:NominalMass 4.18*GeV
+do u:UnsetHardProcessMass
+do ubar:UnsetHardProcessMass
+do d:UnsetHardProcessMass
+do dbar:UnsetHardProcessMass
+do s:UnsetHardProcessMass
+do sbar:UnsetHardProcessMass
+do c:UnsetHardProcessMass
+do cbar:UnsetHardProcessMass
+do b:UnsetHardProcessMass
+do bbar:UnsetHardProcessMass
+
+cd /Herwig/MatrixElements/Matchbox/Phasespace
+create Herwig::MamboPhasespace MamboPS
+set MamboPS:CouplingData PhasespaceCouplings
+
+cd /Herwig/MatrixElements
+create Herwig::MEInstanton MEInstanton Instantons.so
+insert SubProcess:MatrixElements[0] MEInstanton
+set MEInstanton:Phasespace /Herwig/MatrixElements/Matchbox/Phasespace/MamboPS
+set MEInstanton:Processes GG
+set MEInstanton:MEModeling KKS
+set MEInstanton:FactorizationScale InvRho
+set MEInstanton:GluonCounting FinalState
+set MEInstanton:NAdditional 25
+set MEInstanton:MaxFinalPartons 29
+set MEInstanton:ColourConnections Random3
+
+set /Herwig/Shower/KinematicsReconstructor:ReconstructionOption General
+set /Herwig/Shower/ShowerHandler:MaxTry 5
+set /Herwig/Analysis/Basics:CheckQuark false

@@ -1,0 +1,5 @@
+# MPI-off control for fixed3-mpi.in.
+read Inputs/LowMass/snippets/flavour.in
+set /Herwig/MatrixElements/MEInstanton:NQuarkPair 3
+set /Herwig/Shower/ShowerHandler:MPIHandler NULL
+saverun LHC-Instanton-fixed3-no-mpi /Herwig/Generators/EventGenerator

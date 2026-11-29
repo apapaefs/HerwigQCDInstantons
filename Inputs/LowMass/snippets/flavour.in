@@ -1,0 +1,9 @@
+# Defaults for the fixed- and automatic-flavour comparisons.
+read Inputs/LowMass/snippets/common.in
+set /Herwig/MatrixElements/MEInstanton:QuarkPairs FixedKKS
+set /Herwig/Cuts/InstantonCuts:MHatMin 10.0*GeV
+set /Herwig/Cuts/InstantonCuts:MHatMax 10.7*GeV
+set /Herwig/Shower/ShowerHandler:MPIHandler /Herwig/UnderlyingEvent/MPIHandler
+set /Herwig/Generators/EventGenerator:NumberOfEvents 100
+set /Herwig/Generators/EventGenerator:RandomNumberGenerator:Seed 26112613
+set /Herwig/Samplers/FlatBinSampler:InitialPoints 1000

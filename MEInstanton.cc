@@ -5,6 +5,9 @@
 //
 
 #include "MEInstanton.h"
+#include "InstantonFixedFlavour.h"
+#include "ThePEG/Cuts/Cuts.h"
+#include "ThePEG/MatrixElement/DiagramBase.h"
 #include "ThePEG/Interface/ClassDocumentation.h"
 #include "ThePEG/Interface/Parameter.h"
 #include "ThePEG/Interface/RefVector.h"
@@ -67,7 +70,9 @@ enum ScaleOption : unsigned int {
 enum QuarkPairOption : unsigned int {
   FixedQuarkPairs = 0,
   LegacyVariableQuarkPairs = 1,
-  KKSVariableQuarkPairs = 2
+  KKSVariableQuarkPairs = 2,
+  KKSFixedFlavours = 3,
+  KKSVariableFlavours345 = 4
 };
 
 enum ProcessOption : unsigned int {
@@ -333,6 +338,17 @@ bool isInstantonQuark(const ParticlePointer & particle) {
   if (!particle) return false;
   const long id = std::abs(particle->id());
   return id >= 1 && id <= 5;
+}
+
+// Each incoming quark replaces one outgoing conjugate zero-mode leg.
+size_t zeroModePairs(const cPDVector & partons) {
+  if (partons.size() < 2) return 0;
+  size_t fermions = 0;
+  for (const auto & particle : partons) {
+    if (isInstantonQuark(particle)) ++fermions;
+    else if (!particle || particle->id() != ParticleID::g) return 0;
+  }
+  return fermions % 2 == 0 ? fermions/2 : 0;
 }
 
 struct ColourEndpointSets {
@@ -648,44 +664,44 @@ void MEInstanton::setupInterpolators() {
     make_InterpolatorPtr(fermionOverlaps, energies, 1);
 }
 
-Energy2 MEInstanton::scale() const {
-  if (theModelOption == KKSModel) return selectedKKSScale();
-  return sHat();
+pair<size_t, size_t> MEInstanton::quarkPairRange() const {
+  if (theQuarkPairOption == FixedQuarkPairs || theQuarkPairOption == KKSFixedFlavours)
+    return {nQuarkPair(), nQuarkPair()};
+  if (theQuarkPairOption == KKSVariableFlavours345) return {3, 5};
+  return {4, 5};
 }
 
-Energy2 MEInstanton::selectedKKSScale() const {
+InstantonFixedFlavour::Point MEInstanton::kksPoint(double massGeV) const {
+  if (theQuarkPairOption == KKSFixedFlavours)
+    return InstantonFixedFlavour::evaluate(nQuarkPair(), massGeV);
+  if (theQuarkPairOption == KKSVariableFlavours345)
+    return InstantonFixedFlavour::evaluate(InstantonFixedFlavour::activeFlavours(massGeV), massGeV);
+
+  if (massGeV < minKKSEnergy || massGeV > maxKKSEnergy) return {};
+  InstantonFixedFlavour::Point point{};
+  point.crossSectionPb = (*theCrossSectionInterpolator)(massGeV);
+  point.inverseRadiusGeV = (*theInverseRhoInterpolator)(massGeV);
+  point.meanGluons = (*theMeanGluonsInterpolator)(massGeV);
+  point.alphaS = (*theAlphaSInterpolator)(massGeV);
+  return point;
+}
+
+Energy2 MEInstanton::scale() const {
   const Energy2 shat = sHat();
+  if (theModelOption != KKSModel || theScaleOption == SHatScale) return shat;
   const double shatValue = shat/GeV/GeV;
   if (!std::isfinite(shatValue) || shatValue <= 0.0) return shat;
-
-  const double partonicEnergy = std::sqrt(shatValue);
-  // me2() rejects points outside the table. Returning shat here avoids asking
-  // an interpolator to extrapolate while ThePEG is preparing that point.
-  if (partonicEnergy < minKKSEnergy || partonicEnergy > maxKKSEnergy) {
-    return shat;
-  }
-
-  if (theScaleOption == SHatScale) return shat;
-
+  const auto point = kksPoint(std::sqrt(shatValue));
   if (theScaleOption == SHatOverMeanGluonsScale) {
-    const double meanGluons = (*theMeanGluonsInterpolator)(partonicEnergy);
-    if (!std::isfinite(meanGluons) || meanGluons <= 0.0) return shat;
-    return shat/meanGluons;
+    return point.meanGluons > 0.0 ? shat/point.meanGluons : shat;
   }
-
-  const double inverseRho = (*theInverseRhoInterpolator)(partonicEnergy);
-  if (!std::isfinite(inverseRho) || inverseRho <= 0.0) return shat;
-  return sqr(inverseRho)*GeV*GeV;
+  return point.inverseRadiusGeV > 0.0 ? sqr(point.inverseRadiusGeV)*GeV*GeV : shat;
 }
 
 double MEInstanton::me2() const {
   const size_t nQuarkPairs = currentNQuarkPairs();
-  if ((theQuarkPairOption == FixedQuarkPairs
-       && nQuarkPairs != theNQuarkPair)
-      || (theQuarkPairOption != FixedQuarkPairs
-          && nQuarkPairs != 4 && nQuarkPairs != 5)) {
-    return 0.0;
-  }
+  const auto pairRange = quarkPairRange();
+  if (nQuarkPairs < pairRange.first || nQuarkPairs > pairRange.second) return 0.0;
 
   // The model probability is attached to the unshifted KKS/PureMultiplicity
   // draw. FixedTotal can add one or two literal final-state gluons after that
@@ -718,27 +734,21 @@ double MEInstanton::me2() const {
     return std::isfinite(weight) && weight >= 0.0 ? weight : 0.0;
   }
 
-  if (theModelOption != KKSModel || partonicEnergy < minKKSEnergy
-      || partonicEnergy > maxKKSEnergy) {
+  if (theModelOption != KKSModel) return 0.0;
+  if (theQuarkPairOption == KKSVariableFlavours345 &&
+      nQuarkPairs != InstantonFixedFlavour::activeFlavours(partonicEnergy)) {
     return 0.0;
   }
 
-  // ThePEG evaluates the incoming PDFs at scale(). No manual PDF ratio is
-  // needed here; this check only protects the remaining calculation.
-  const double scaleValue = selectedKKSScale()/GeV/GeV;
-  if (!std::isfinite(scaleValue) || scaleValue <= 0.0) return 0.0;
-
-  const double meanGluons = (*theMeanGluonsInterpolator)(partonicEnergy);
-  const double partonicCrossSection =
-    (*theCrossSectionInterpolator)(partonicEnergy);
-  if (!std::isfinite(meanGluons) || meanGluons < 0.0
-      || !std::isfinite(partonicCrossSection) || partonicCrossSection < 0.0) {
+  const auto point = kksPoint(partonicEnergy);
+  if (!std::isfinite(point.meanGluons) || point.meanGluons < 0.0
+      || !std::isfinite(point.crossSectionPb) || point.crossSectionPb <= 0.0) {
     return 0.0;
   }
 
   weight *=
-    truncatedPoissonProbability(nGluons, maximumGluons, meanGluons);
-  weight *= partonicCrossSection*picobarnToInverseGeV2;
+    truncatedPoissonProbability(nGluons, maximumGluons, point.meanGluons);
+  weight *= point.crossSectionPb*picobarnToInverseGeV2;
 
   const double phaseSpaceJacobian = jacobian();
   if (!std::isfinite(phaseSpaceJacobian) || phaseSpaceJacobian <= 0.0) {
@@ -753,8 +763,7 @@ double MEInstanton::me2() const {
   if (theQuarkPairOption == LegacyVariableQuarkPairs) {
     weight *= 0.5;
   } else if (theQuarkPairOption == KKSVariableQuarkPairs) {
-    const double inverseRho =
-      (*theInverseRhoInterpolator)(partonicEnergy);
+    const double inverseRho = point.inverseRadiusGeV;
     const double omega =
       (*theFermionOverlapInterpolator)(partonicEnergy);
     if (!std::isfinite(inverseRho) || inverseRho <= 0.0) return 0.0;
@@ -790,10 +799,14 @@ void MEInstanton::doinit() {
       << "MEInstanton: Processes QQ needs at least two active flavours."
       << Exception::abortnow;
   }
-  if (theQuarkPairOption == KKSVariableQuarkPairs
-      && theModelOption != KKSModel) {
+  if (theQuarkPairOption >= KKSVariableQuarkPairs && theModelOption != KKSModel) {
     throw InitException()
-      << "MEInstanton: QuarkPairs VariableKKS requires MEModeling KKS."
+      << "MEInstanton: QuarkPairs VariableKKS, FixedKKS and VariableKKS345 require MEModeling KKS."
+      << Exception::abortnow;
+  }
+  if (theQuarkPairOption == KKSFixedFlavours && theNQuarkPair < 3) {
+    throw InitException()
+      << "MEInstanton: QuarkPairs FixedKKS requires NQuarkPair 3, 4 or 5."
       << Exception::abortnow;
   }
   if (!std::isfinite(thePoissonMean) || thePoissonMean < 0.0) {
@@ -814,8 +827,7 @@ void MEInstanton::doinit() {
                           << Exception::abortnow;
   }
   if (theMaxFinalPartons > 0) {
-    const size_t maximumFlavours =
-      theQuarkPairOption == FixedQuarkPairs ? theNQuarkPair : 5;
+    const size_t maximumFlavours = quarkPairRange().second;
     size_t minimumFinalQuarks = 2*maximumFlavours;
     if (theProcessOption == QuarkGluonProcesses) {
       --minimumFinalQuarks;
@@ -866,10 +878,8 @@ multimap<tcPDPair, tcPDVector> MEInstanton::processes() const {
     antiquarks.push_back(outgoingQuark->CC());
   }
 
-  // Each retained multiplicity is a separate BlobME subprocess. For incoming
-  // quarks, crossedFermionFinalState removes the conjugate zero-mode leg from
-  // the final state. Variable flavour modes register N_f=4 and N_f=5; me2()
-  // supplies their relative KKS or legacy probabilities.
+  // Each allowed multiplicity is a separate BlobME subprocess. Crossed quarks
+  // remove their conjugate zero-mode legs from the outgoing state.
   const auto addIncoming = [&](size_t nFlavours,
                                const tcPDPair & incoming) {
     tcPDVector outgoing;
@@ -949,12 +959,9 @@ multimap<tcPDPair, tcPDVector> MEInstanton::processes() const {
     }
   };
 
-  if (theQuarkPairOption == FixedQuarkPairs) {
-    addProcessFamilies(nQuarkPair());
-  } else {
-    addProcessFamilies(4);
-    addProcessFamilies(5);
-  }
+  const auto pairRange = quarkPairRange();
+  for (size_t nf = pairRange.first; nf <= pairRange.second; ++nf)
+    addProcessFamilies(nf);
   return processMap;
 }
 
@@ -1013,22 +1020,39 @@ void MEInstanton::setupHardOutgoingQuarks() {
   }
 }
 
-size_t MEInstanton::currentNQuarkPairs() const {
-  if (mePartonData().size() < 2) return 0;
-
-  // An incoming quark replaces one outgoing conjugate zero-mode leg. Counting
-  // fermions on both sides therefore reconstructs the active N_f for gg, qg,
-  // and every valid two-quark/antiquark channel.
-  size_t zeroModeFermions = 0;
-  for (const auto & particle : mePartonData()) {
-    if (!particle) return 0;
-    if (isInstantonQuark(particle)) {
-      ++zeroModeFermions;
-    } else if (particle->id() != ParticleID::g) {
-      return 0;
+StdXCombPtr MEInstanton::makeXComb(Energy maxEnergy, const cPDPair & incoming,
+    tEHPtr handler, tSubHdlPtr subprocess, tPExtrPtr extractor, tCascHdlPtr ckkw,
+    const PBPair & bins, tCutsPtr cuts, const DiagramVector & diagrams, bool mirror,
+    const PartonPairVec & allBins, tStdXCombPtr head, tMEPtr me) {
+  if (theQuarkPairOption == KKSVariableFlavours345 || theQuarkPairOption == KKSFixedFlavours) {
+    using namespace InstantonFixedFlavour;
+    double lower = minMassGeV;
+    double upper = maxMassGeV;
+    if (theQuarkPairOption == KKSVariableFlavours345) {
+      const size_t nf = zeroModePairs(diagrams.front()->partons());
+      if (nf == 3) {
+        upper = charmThresholdMassGeV;
+      } else if (nf == 4) {
+        lower = charmThresholdMassGeV;
+        upper = bottomThresholdMassGeV;
+      } else {
+        lower = bottomThresholdMassGeV;
+      }
+    }
+    const double cutMin = cuts->mHatMin()/GeV;
+    const double cutMax = std::min(cuts->mHatMax(), maxEnergy)/GeV;
+    if (std::max(cutMin, lower) >= std::min(cutMax, upper)) {
+      // StandardXComb::checkInit() discards a zero-energy channel before the
+      // sampler is built. Supported channels need the actual beam energy.
+      maxEnergy = ZERO;
     }
   }
-  return zeroModeFermions % 2 == 0 ? zeroModeFermions/2 : 0;
+  return BlobME::makeXComb(maxEnergy, incoming, handler, subprocess, extractor,
+                           ckkw, bins, cuts, diagrams, mirror, allBins, head, me);
+}
+
+size_t MEInstanton::currentNQuarkPairs() const {
+  return zeroModePairs(mePartonData());
 }
 
 size_t MEInstanton::currentNIncomingGluons() const {
@@ -1279,7 +1303,7 @@ list<BlobMEBase::ColourConnection> MEInstanton::colourConnections() const {
 }
 
 size_t MEInstanton::nOutgoing() const {
-  return theQuarkPairOption == FixedQuarkPairs ? 2*nQuarkPair() : 10;
+  return 2*quarkPairRange().second;
 }
 
 void MEInstanton::persistentOutput(PersistentOStream & os) const {
@@ -1504,6 +1528,19 @@ void MEInstanton::Init() {
     "VariableKKS",
     "Use KKS scale-, mass- and overlap-dependent four/five-pair weights.",
     KKSVariableQuarkPairs
+  );
+
+  static SwitchOption interfaceNQuarkPairsFixedKKS(
+    interfaceQuarkPairs,
+    "FixedKKS",
+    "Use NQuarkPair (3, 4 or 5) for the KKS saddle rate, scales, gluon mean and hard flavours.",
+    KKSFixedFlavours
+  );
+  static SwitchOption interfaceNQuarkPairsVariableKKS345(
+    interfaceQuarkPairs,
+    "VariableKKS345",
+    "Select a fixed-flavour KKS calculation when the instanton scale crosses charm or bottom.",
+    KKSVariableFlavours345
   );
 
   static Parameter<MEInstanton, Energy> interfaceKKSBottomMass(

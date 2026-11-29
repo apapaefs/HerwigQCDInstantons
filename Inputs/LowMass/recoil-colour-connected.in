@@ -1,0 +1,6 @@
+# Defer constituent masses to hadronization and share recoil within each singlet.
+read Inputs/LowMass/snippets/recoil.in
+set /Herwig/Shower/ShowerHandler:UseConstituentMasses No
+set /Herwig/Hadronization/ClusterHadHandler:Reshuffle Global
+set /Herwig/Hadronization/ClusterHadHandler:ReshuffleMode ColourConnected
+saverun LHC-Instanton-recoil-colour-connected /Herwig/Generators/EventGenerator

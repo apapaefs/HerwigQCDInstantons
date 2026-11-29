@@ -1,0 +1,6 @@
+# Five active flavours in a window above the bottom threshold.
+read Inputs/LowMass/snippets/flavour.in
+set /Herwig/MatrixElements/MEInstanton:NQuarkPair 5
+set /Herwig/Cuts/InstantonCuts:MHatMax 130.0*GeV
+set /Herwig/Cuts/InstantonCuts:MHatMin 110.0*GeV
+saverun LHC-Instanton-fixed5-mpi /Herwig/Generators/EventGenerator
