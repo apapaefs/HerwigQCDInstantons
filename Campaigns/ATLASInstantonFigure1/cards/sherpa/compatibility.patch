@@ -1,0 +1,31 @@
+diff --git a/EXTRA_XS/Special/Instanton.C b/EXTRA_XS/Special/Instanton.C
+index 8c9ef63..d1861f6 100644
+--- a/EXTRA_XS/Special/Instanton.C
++++ b/EXTRA_XS/Special/Instanton.C
+@@ -178,6 +178,13 @@ namespace EXTRAXS {
+       msg_Debugging() << METHOD << " yields false for E = " << E << ".\n";
+       return false;
+     }
++    if (E == m_Ehatmax) {
++      m_lower = m_upper = m_data.rbegin()->second;
++      m_rho = m_upper->m_rho;
++      m_Ngluons = m_upper->m_Ngluons;
++      m_sigmahat = m_upper->m_sigmahat;
++      return true;
++    }
+     std::map<double, xsec_data*>::iterator dit;
+     for (dit = m_data.begin(); dit != m_data.end(); dit++)
+       if (dit->first > E) break;
+diff --git a/cmake/Modules/FindRivet.cmake b/cmake/Modules/FindRivet.cmake
+index 32c0b64..45635e2 100644
+--- a/cmake/Modules/FindRivet.cmake
++++ b/cmake/Modules/FindRivet.cmake
+@@ -104,7 +104,7 @@ endif()
+ 
+ if (RIVET_VERSION VERSION_GREATER_EQUAL 4.0.0)
+     set(RIVET_YODA_MIN_VERSION "2.0.0")
+-    set(RIVET_HEPMC3_MIN_VERSION "3.2.6")
++    set(RIVET_HEPMC3_MIN_VERSION "3.2.5")
+     set(RIVET_MKHTML_ARGS "-j 1")
+ else()
+     set(RIVET_YODA_MIN_VERSION "1.8.0")

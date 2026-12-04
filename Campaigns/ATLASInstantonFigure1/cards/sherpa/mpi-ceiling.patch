@@ -1,0 +1,33 @@
+--- a/AMISIC++/Perturbative/Single_Collision_Handler.C
++++ b/AMISIC++/Perturbative/Single_Collision_Handler.C
+@@ -1,6 +1,8 @@
+ #include "AMISIC++/Perturbative/Single_Collision_Handler.H"
+ #include "AMISIC++/Tools/MI_Reweighting.H"
+ #include "ATOOLS/Org/Run_Parameter.H"
++#include "ATOOLS/Org/Scoped_Settings.H"
++#include <algorithm>
+ #include "ATOOLS/Math/Random.H"
+ 
+ using namespace AMISIC;
+@@ -100,10 +102,19 @@
+   //       just pick an impact parameter m_b and start without the veto
+   //       condition.
+   ///////////////////////////////////////////////////////////////////////////
+-  double pt2veto = sqr((*signal)["MI_Scale"]->Get<double>());
++  auto settings = Settings::GetMainSettings()["AMISIC"];
++  static const double min_ceiling =
++    settings["INSTANTON_MPI_CEILING_MIN"].SetDefault(0.).Get<double>();
++  static const double factor =
++    settings["INSTANTON_MPI_CEILING_FACTOR"].SetDefault(1.).Get<double>();
++  if (min_ceiling < 0. || factor <= 0.)
++    THROW(fatal_error, "MPI ceiling needs a nonnegative floor and positive scale factor.");
++  const double signal_scale = (*signal)["MI_Scale"]->Get<double>();
++  const double signal_scale2 = sqr(signal_scale);
++  const double pt2veto = sqr(std::max(min_ceiling, factor * signal_scale));
+   double x1      = (*signal)["PDFInfo"]->Get<PDF_Info>().m_x1;
+   double x2      = (*signal)["PDFInfo"]->Get<PDF_Info>().m_x2;
+-  p_overlap->FixDynamicRadius(x1,x2,pt2veto,pt2veto);
++  p_overlap->FixDynamicRadius(x1,x2,signal_scale2,signal_scale2);
+   do {
+     /////////////////////////////////////////////////////////////////////////
+     // Form_Factor (and by extension Matter_Overlap) has radii etc. in fm,

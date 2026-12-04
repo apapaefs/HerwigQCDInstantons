@@ -1,0 +1,3 @@
+read settings.in
+set /Herwig/Shower/ShowerHandler:MPIHandler NULL
+saverun Figure1 /Herwig/Generators/EventGenerator

@@ -1,0 +1,7 @@
+Name: QCD_INSTANTON_TRACK_INPUT
+Year: 2026
+Summary: Inclusive stable charged-particle inputs for the Figure 1 tracking response.
+Experiment: MC
+Status: UNVALIDATED
+Beams: [p+, p+]
+Energies: [[6500, 6500]]

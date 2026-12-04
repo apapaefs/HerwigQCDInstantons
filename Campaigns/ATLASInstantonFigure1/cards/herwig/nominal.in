@@ -1,0 +1,2 @@
+read settings.in
+saverun Figure1 /Herwig/Generators/EventGenerator

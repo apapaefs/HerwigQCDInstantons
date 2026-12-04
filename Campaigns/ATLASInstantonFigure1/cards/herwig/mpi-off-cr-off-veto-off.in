@@ -1,0 +1,5 @@
+read settings.in
+set /Herwig/Shower/ShowerHandler:MPIHandler NULL
+set /Herwig/Hadronization/ColourReconnector:ColourReconnection No
+set /Herwig/Shower/ShowerHandler:RestrictPhasespace No
+saverun Figure1 /Herwig/Generators/EventGenerator

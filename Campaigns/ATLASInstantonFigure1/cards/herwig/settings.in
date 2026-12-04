@@ -1,0 +1,97 @@
+# Gluon-initiated instantons at 13 TeV, Herwig 7.3.0 with the repository instanton plugin.
+read snippets/PPCollider.in
+
+set /Herwig/Shower/ShowerHandler:MPIHandler /Herwig/UnderlyingEvent/MPIHandler
+set /Herwig/Shower/ShowerHandler:RestrictPhasespace Yes
+set /Herwig/Hadronization/ColourReconnector:ColourReconnection Yes
+set /Herwig/Shower/ShowerHandler:MaxTry 5
+# High multiplicities are strongly biased by the Colour3 reconstruction in
+# Herwig 7.3. General avoids that large process-dependent rejection.
+set /Herwig/Shower/KinematicsReconstructor:ReconstructionOption General
+
+cd /Herwig/Generators
+set EventGenerator:NumberOfEvents 12500
+set EventGenerator:RandomNumberGenerator:Seed 61201001
+set EventGenerator:PrintEvent 0
+set EventGenerator:DebugLevel 0
+set EventGenerator:MaxErrors 100000
+set EventGenerator:EventHandler:MaxLoop 10000000
+
+set /Herwig/Samplers/FlatBinSampler:NIterations 2
+set /Herwig/Samplers/FlatBinSampler:InitialPoints 10000
+set /Herwig/Samplers/Sampler:BinSampler /Herwig/Samplers/FlatBinSampler
+set /Herwig/Samplers/Sampler:Verbose Yes
+set /Herwig/Samplers/Sampler:AlmostUnweighted Yes
+set /Herwig/Samplers/Sampler:BinSampler:Kappa 0.01
+set EventGenerator:EventHandler:Sampler /Herwig/Samplers/Sampler
+
+set /Herwig/Generators/EventGenerator:EventHandler:LuminosityFunction:Energy 13000.0
+
+cd /Herwig/Cuts
+set JetKtCut:MinKT 0.0*GeV
+create ThePEG::Cuts /Herwig/Cuts/InstantonCuts
+set /Herwig/EventHandlers/EventHandler:Cuts /Herwig/Cuts/InstantonCuts
+
+cd /Herwig/Analysis
+set Basics:CheckQuark false
+
+cd /Herwig/MatrixElements/Matchbox/Phasespace
+create Herwig::MamboPhasespace MamboPS
+set MamboPS:CouplingData PhasespaceCouplings
+
+cd /Herwig/MatrixElements
+create Herwig::MEInstanton MEInstanton Instantons.so
+insert SubProcess:MatrixElements[0] MEInstanton
+# MAMBO is stochastic, non-invertible, and preserves the requested masses.
+set MEInstanton:Phasespace /Herwig/MatrixElements/Matchbox/Phasespace/MamboPS
+
+create ThePEG::LHAPDF /Herwig/Partons/InstantonPDF ThePEGLHAPDF.so
+set /Herwig/Partons/InstantonPDF:PDFName CT18NNLO
+set /Herwig/Partons/InstantonPDF:Member 0
+set /Herwig/Partons/InstantonPDF:RangeException Freeze
+set /Herwig/Partons/InstantonPDF:RemnantHandler /Herwig/Partons/HadronRemnants
+set /Herwig/Particles/p+:PDF /Herwig/Partons/InstantonPDF
+set /Herwig/Particles/pbar-:PDF /Herwig/Partons/InstantonPDF
+set /Herwig/Partons/PPExtractor:FirstPDF /Herwig/Partons/InstantonPDF
+set /Herwig/Partons/PPExtractor:SecondPDF /Herwig/Partons/InstantonPDF
+set /Herwig/Shower/ShowerHandler:PDFA /Herwig/Partons/ShowerLOPDF
+set /Herwig/Shower/ShowerHandler:PDFB /Herwig/Partons/ShowerLOPDF
+
+# Match the requested outgoing zero-mode masses in both generators.
+set /Herwig/Particles/u:NominalMass 0.0023*GeV
+set /Herwig/Particles/ubar:NominalMass 0.0023*GeV
+set /Herwig/Particles/d:NominalMass 0.005*GeV
+set /Herwig/Particles/dbar:NominalMass 0.005*GeV
+set /Herwig/Particles/s:NominalMass 0.093*GeV
+set /Herwig/Particles/sbar:NominalMass 0.093*GeV
+set /Herwig/Particles/c:NominalMass 1.27*GeV
+set /Herwig/Particles/cbar:NominalMass 1.27*GeV
+set /Herwig/Particles/b:NominalMass 4.18*GeV
+set /Herwig/Particles/bbar:NominalMass 4.18*GeV
+do /Herwig/Particles/u:UnsetHardProcessMass
+do /Herwig/Particles/ubar:UnsetHardProcessMass
+do /Herwig/Particles/d:UnsetHardProcessMass
+do /Herwig/Particles/dbar:UnsetHardProcessMass
+do /Herwig/Particles/s:UnsetHardProcessMass
+do /Herwig/Particles/sbar:UnsetHardProcessMass
+do /Herwig/Particles/c:UnsetHardProcessMass
+do /Herwig/Particles/cbar:UnsetHardProcessMass
+do /Herwig/Particles/b:UnsetHardProcessMass
+do /Herwig/Particles/bbar:UnsetHardProcessMass
+
+set MEInstanton:MEModeling KKS
+set MEInstanton:QuarkPairs VariableKKS
+set MEInstanton:KKSBottomMass 4.18*GeV
+set MEInstanton:GluonCounting FinalState
+set MEInstanton:NAdditional 25
+set MEInstanton:MaxFinalPartons 29
+set MEInstanton:FactorizationScale InvRho
+
+set MEInstanton:Processes GG
+set MEInstanton:ColourConnections Random3
+set /Herwig/Cuts/InstantonCuts:MHatMin 20*GeV
+set /Herwig/Cuts/InstantonCuts:MHatMax 2895.5*GeV
+
+read snippets/Rivet.in
+insert /Herwig/Analysis/Rivet:Analyses 0 QCD_INSTANTON_ATLAS_FIG1:PHI=PAIRNORM
+set /Herwig/Analysis/Rivet:Filename fig1.yoda

@@ -1,0 +1,34 @@
+Name: QCD_INSTANTON_ATLAS_FIG1
+Year: 2026
+Summary: Five particle-level track observables for the 13 TeV ATLAS instanton search.
+Experiment: MC
+Collider: LHC
+Status: UNVALIDATED NOHEPDATA
+Reentrant: true
+Beams: [p+, p+]
+Energies: [[6500, 6500]]
+References:
+ - 'arXiv:2611.22092'
+Options:
+ - ROWS=0,1
+ - PHI=FOLDED,PAIRNORM
+Description: >
+  In events with the primary pp interaction at the origin, stable charged
+  particles within absolute eta 2.5 pass straight-line transverse and
+  longitudinal impact-parameter cuts of 1.5 mm, the latter on z0 sin(theta).
+  Two such particles above 100 MeV approximate the primary vertex requirement.
+  Tracks above 500 MeV enter all observables and their scalar transverse
+  momentum sum must lie strictly between 10 and 20 GeV. The pair observables
+  require at least two tracks and use all unordered, distinct pairs.
+  PHI=FOLDED uses the population standard deviation in radians of the folded
+  pair separations. PHI=PAIRNORM tests a candidate for panel (e). It takes the
+  population standard deviation of signed principal angles for i<j in track
+  collection order, divided by the square root of the number of pairs.
+  The original ATLAS implementation of this estimator remains unverified.
+  Finalized histograms have unit area including underflow and overflow, and
+  the generated and selected counters give the sums of weights.
+RunInfo: >
+  Each production shard should run in its own directory. By default accepted
+  events write nominal event weights and track azimuths to fig1_selected_tracks.tsv.
+  Set ROWS=0 to disable this output. The two sherpa MPI counters use the
+  Sherpa-specific status-2 secondary hard-collision convention in HepMC.
