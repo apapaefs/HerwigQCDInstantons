@@ -24,6 +24,17 @@ int main() {
       model::activeFlavours(model::maxMassGeV) != 5)
     return 1;
 
+  // At the 22.9 GeV KKS node the gluon mean is 5.44. The generator
+  // returns the squared scale, so the divisor must also be squared.
+  model::Point node{};
+  node.meanGluons = 5.44;
+  if (!close(std::sqrt(node.massOverMeanNgScale2(22.9 * 22.9)), 4.209558823529411, 1.e-12))
+    return 1;
+  for (double mean : {0.0, -1.0, infinity, std::numeric_limits<double>::quiet_NaN()}) {
+    node.meanGluons = mean;
+    if (node.massOverMeanNgScale2(400.0) != 400.0) return 1;
+  }
+
   // Fixed-nf reference values from the direct KKS saddle. The 3F and 4F
   // low-mass entries are also recorded in partonic_rates.csv.
   struct Example {

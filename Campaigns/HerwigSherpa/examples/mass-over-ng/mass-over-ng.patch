@@ -1,0 +1,27 @@
+--- a/EXTRA_XS/Special/Instanton.C
++++ b/EXTRA_XS/Special/Instanton.C
+@@ -180,2 +180,9 @@
+     }
++    if (E == m_Ehatmax) {
++      m_lower = m_upper = m_data.rbegin()->second;
++      m_rho = m_upper->m_rho;
++      m_Ngluons = m_upper->m_Ngluons;
++      m_sigmahat = m_upper->m_sigmahat;
++      return true;
++    }
+     std::map<double, xsec_data*>::iterator dit;
+@@ -220,3 +227,3 @@
+   struct instantonScale {
+-    enum code { rho = 1, Ehat = 2, Ehat_by_sqrtN = 3 };
++    enum code { rho = 1, Ehat = 2, Ehat_by_sqrtN = 3, Ehat_by_meanNg = 4 };
+   };
+@@ -365,2 +372,4 @@
+     m_scalechoice = instantonScale::Ehat_by_sqrtN;
++  else if (choice == "M/meanNg")
++    m_scalechoice = instantonScale::Ehat_by_meanNg;
+   m_scale_factor = s["INSTANTON_SCALE_FACTOR"].SetDefault(1.).Get<double>();
+@@ -391,2 +400,4 @@
+ {
++  if (m_scalechoice == instantonScale::Ehat_by_meanNg)
++    return m_scale_factor * m_Ehat / m_data.Ngluons();
+   return m_scale_factor * (m_scalechoice == instantonScale::Ehat ? m_Ehat

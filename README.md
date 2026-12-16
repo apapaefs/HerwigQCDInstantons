@@ -522,18 +522,27 @@ scale. Its interface default is `InvRho`.
 | --- | --- |
 | `InvRho` | `mu^2 = (1/rho)^2` |
 | `sHat` | `mu^2 = shat` |
-| `sHatOverN` | `mu^2 = shat/<N_g>`, using the interpolated KKS mean |
+| `sHatOverN` | `mu^2 = shat/<N_g>` |
+| `MassOverMeanNg` | `mu^2 = shat/<N_g>^2`, i.e. `mu = M_I/<N_g>` |
 
-`MEInstanton::scale()` returns this value, so ThePEG evaluates the incoming
-PDFs at the selected scale and records it on the hard-process particles used to
-initialize the shower. There is no second manual PDF ratio.
-
-The top-level reference cards select `sHatOverN`, matching Sherpa's `Democratic`
-`shat/N` setup:
+Both multiplicity-dependent choices use the KKS mean at `M_I = sqrt(shat)`
+before drawing the number of gluons. To use the mass divided by this mean,
+set the following before `saverun` and integrate a fresh grid.
 
 ```text
-mu_F^2 = mu_R^2 = mu_Q^2 = shat/<N_g>
+set /Herwig/MatrixElements/MEInstanton:FactorizationScale MassOverMeanNg
 ```
+
+ThePEG uses the squared scale from `MEInstanton::scale()` for the incoming
+PDFs and records it on the hard-process particles. The angular-ordered
+shower sets its starting scales from the colour partners. The KKS partonic
+rate has no extra power of the strong coupling evaluated at this scale.
+
+The [common-scale examples](Campaigns/HerwigSherpa/examples/mass-over-ng/)
+pair `MassOverMeanNg` in Herwig with `M/meanNg` in Sherpa. The directory
+includes the Sherpa patch, both run cards and the MPI variations. The
+top-level reference cards still use `sHatOverN`, corresponding to Sherpa's
+`shat/N` choice with `mu = M_I/sqrt(<N_g>)`.
 
 Non-finite or non-positive scales and phase-space Jacobians, together with
 invalid interpolated factors, are rejected before division.

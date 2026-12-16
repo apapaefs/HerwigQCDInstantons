@@ -23,6 +23,13 @@ struct Point {
   double inverseRadiusGeV;
   double meanGluons;
   double alphaS;
+
+  /** Squared hard scale for mu_F = M_I / <n_g>, in the units of shat. */
+  template<typename EnergySquared>
+  EnergySquared massOverMeanNgScale2(EnergySquared shat) const {
+    if (!std::isfinite(meanGluons) || meanGluons <= 0.0) return shat;
+    return shat / (meanGluons * meanGluons);
+  }
 };
 
 inline unsigned int activeFlavours(double massGeV) {

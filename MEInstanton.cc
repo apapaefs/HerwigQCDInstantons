@@ -64,7 +64,8 @@ enum ColourOption : unsigned int {
 enum ScaleOption : unsigned int {
   InverseRhoScale = 0,
   SHatScale = 1,
-  SHatOverMeanGluonsScale = 2
+  SHatOverMeanGluonsScale = 2,
+  MassOverMeanNgScale = 3
 };
 
 enum QuarkPairOption : unsigned int {
@@ -692,6 +693,7 @@ Energy2 MEInstanton::scale() const {
   const double shatValue = shat/GeV/GeV;
   if (!std::isfinite(shatValue) || shatValue <= 0.0) return shat;
   const auto point = kksPoint(std::sqrt(shatValue));
+  if (theScaleOption == MassOverMeanNgScale) return point.massOverMeanNgScale2(shat);
   if (theScaleOption == SHatOverMeanGluonsScale) {
     return point.meanGluons > 0.0 ? shat/point.meanGluons : shat;
   }
@@ -1502,6 +1504,13 @@ void MEInstanton::Init() {
     "sHatOverN",
     "Use shat divided by the interpolated mean gluon multiplicity.",
     SHatOverMeanGluonsScale
+  );
+
+  static SwitchOption interfaceFactorizationScaleMassOverMeanNg(
+    interfaceFactorizationScale,
+    "MassOverMeanNg",
+    "Use the instanton mass divided by the KKS mean gluon multiplicity as mu_F.",
+    MassOverMeanNgScale
   );
 
   static Switch<MEInstanton, unsigned int> interfaceQuarkPairs(

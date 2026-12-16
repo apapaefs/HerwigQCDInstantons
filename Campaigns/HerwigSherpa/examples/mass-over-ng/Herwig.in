@@ -1,0 +1,18 @@
+# 13 TeV gluon-fusion instantons at mu_F = M_I / <n_g>.
+read Inputs/LowMass/snippets/common.in
+set /Herwig/MatrixElements/MEInstanton:QuarkPairs VariableKKS
+set /Herwig/MatrixElements/MEInstanton:KKSBottomMass 4.18*GeV
+set /Herwig/MatrixElements/MEInstanton:FactorizationScale MassOverMeanNg
+set /Herwig/Cuts/InstantonCuts:MHatMin 20*GeV
+set /Herwig/Cuts/InstantonCuts:MHatMax 2895.5*GeV
+
+set /Herwig/Shower/ShowerHandler:MPIHandler /Herwig/UnderlyingEvent/MPIHandler
+set /Herwig/Hadronization/ColourReconnector:ColourReconnection Yes
+set /Herwig/Shower/ShowerHandler:RestrictPhasespace Yes
+
+set /Herwig/Samplers/FlatBinSampler:NIterations 2
+set /Herwig/Samplers/FlatBinSampler:InitialPoints 10000
+set /Herwig/Generators/EventGenerator:RandomNumberGenerator:Seed 61201001
+set /Herwig/Generators/EventGenerator:NumberOfEvents 300
+get /Herwig/MatrixElements/MEInstanton:FactorizationScale
+saverun MassOverMeanNg /Herwig/Generators/EventGenerator
